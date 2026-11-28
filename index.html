@@ -84,6 +84,8 @@ async function useCode(u,code){const lic=await fs.doc('licenses/'+code).get();co
 async function launch(html){
  prog('Opening the game…',1);
  try{await firebase.app().delete();}catch(e){}
+ try{let add='';try{const r=await fetch('addons.js?t='+Date.now(),{cache:'no-store'});if(r.ok)add=await r.text();if(add)localStorage.setItem('htq_addons',add);}catch(e){try{add=localStorage.getItem('htq_addons')||'';}catch(_){}}
+  if(add){const k=html.lastIndexOf('</body>');const tag='<script>'+add.replace(/<\/script/gi,'<\\/script')+'<\/script>';html=k>=0?html.slice(0,k)+tag+html.slice(k):html+tag;}}catch(e){}
  try{delete window.firebase;}catch(e){window.firebase=undefined;}
  document.open();document.write(html);document.close();
 }
