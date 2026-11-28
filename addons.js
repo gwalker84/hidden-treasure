@@ -112,3 +112,21 @@ function prCsv(){const S=prStudents(),codes=new Set();S.forEach(s=>Object.keys(s
   let label=lab;try{if(CDB){const s=await withTimeout(CDB.doc('classes/'+code).get(),8000);if(!s.exists){m.textContent='That class code was not found. Check the letters and numbers.';return;}if(!label)label=(s.data()||{}).label||'';}}catch(e){}
   settings.classes=settings.classes||[];settings.classes.push({code,label:label||code,created:Date.now()});store.set(SET_KEY,settings);PR.code=code;prSave();PR.rows=null;m.textContent='✔ Added. Loading students…';prLoad().then(re);};
  if(CDB&&prClasses().length&&!PR.busy&&(!PR.rows||Date.now()-PR.at>60000))prLoad().then(ok=>{if(ok)re();});};}
+// ==================== V75: PROGRESS REPORT USES CLASS-CODE RESULTS AUTOMATICALLY ====================
+// The whole Progress Report tab (table, standards, grades, reading, spreadsheet) now includes every student on your class codes,
+// so students don't have to copy a Report Code from their 📜 Knowledge Scroll. Pasted codes still work for anyone not on a class code.
+function prCloudAsCodes(){if(!PR.rows)return[];const local=new Set(Object.values(store.get(SAVE_KEY,{})).map(h=>h&&h.id).filter(Boolean));
+ return PR.rows.filter(r=>(!PR.code||PR.code==='all'||r.cc===PR.code)&&!local.has(r.hid)).map(r=>Object.assign({},r,{n:r.st||r.n,hn:r.n,src:'cloud'}));}
+{const _rrQ=renderReport;renderReport=function(){const _pc=parseCodes;let cloudN=0;
+ parseCodes=function(txt){const out=_pc.apply(this,arguments);if(txt!==reportCodes)return out;const cl=prCloudAsCodes();cloudN=cl.length;
+  const seen=new Set(cl.map(r=>r.hid).filter(Boolean)),names=new Set(cl.map(r=>String(r.hn||'').toLowerCase()));
+  return cl.concat(out.filter(r=>!(r.hid&&seen.has(r.hid))&&!names.has(String(r.n||'').toLowerCase())));};
+ let h;try{h=_rrQ.apply(this,arguments);}finally{parseCodes=_pc;}
+ try{h=h.replace(/Students open <b>📜 Knowledge Scroll<\/b> at camp and copy their <b>Report Code<\/b>\. Paste all the codes below \(any order, any spacing\)\. Heroes saved on <i>this<\/i> device are included automatically\./,
+   `<b>Students who joined your class codes are included automatically</b> (${PR.code&&PR.code!=='all'?esc(prLabel(PR.code)):'all your classes'}, from the class picker above). You only need Report Codes from the 📜 Knowledge Scroll for students who are <i>not</i> on a class code. Heroes saved on this device are included too.`)
+  .replace(/\((\d+) on this device, (\d+) from codes\)/,(m,a,b)=>`(${a} on this device, ${cloudN} from class codes, ${Math.max(0,+b-cloudN)} from pasted codes)`)
+  .replace('placeholder="Paste report codes here (MWQ2:...)"','placeholder="Only needed for students NOT on a class code — paste their Report Codes here (MWQ2:...)"');}catch(e){}
+ return h;};}
+// the student's 📜 Knowledge Scroll: no need to turn in a code when they're on a class code
+{const _osQ=openScroll;openScroll=function(){_osQ.apply(this,arguments);try{if(!hero||!hero.classCode)return;const m=document.getElementById('modalBody');if(!m)return;
+ [...m.querySelectorAll('h3')].forEach(h3=>{if(/Report Card/.test(h3.textContent)){const p=h3.nextElementSibling;if(p&&p.tagName==='P')p.innerHTML='✅ <b>You joined a class, so your teacher already gets your scores automatically.</b> You don\'t need to turn in this code unless your teacher asks for it.';}});}catch(e){}};}
