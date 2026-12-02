@@ -163,3 +163,151 @@ function sgTeacherRadios(){const r78=document.querySelector('#modalBody input[na
   document.querySelectorAll('#modalBody p.mini').forEach(p=>{if(p.textContent.includes('Grades 5–8 science units are set by your teacher'))p.textContent='🔬 Pick any science grade from 1st to 8th, or keep your teacher’s setting.';});}catch(e){}};}
 // camp button shows the science grade
 {const _rcG=renderCamp;renderCamp=function(){_rcG.apply(this,arguments);try{if(!hero||subjOf()!=='sci')return;const g=sgEffective(),b=$('#bSubj');if(b&&g&&!/grade\)/.test(b.textContent)&&SUBJ.sci)b.textContent=`${SUBJ.sci.i} Subject: ${SUBJ.sci.n} (${SG_ORD[g]} grade)`;}catch(e){}};}
+// ==================== V77: HOUSE DISPLAYS — SCALE MODEL DESK, SHELVES & BOOKCASES ====================
+// Buy display furniture for your house and put decorations on it: boss scale models, holiday keepsakes, and small decor.
+const DISP=[
+ {id:'wshelf',n:'Wall Shelf',i:'🪵',p:300,fx:.22,fy:.36,s:40,slots:3,kind:'shelf',perk:'A wooden shelf for your wall · 3 display spots'},
+ {id:'mdesk',n:'Scale Model Desk',i:'🛠️',p:800,fx:.28,fy:.93,s:60,slots:3,kind:'desk',perk:'A hobby desk for scale models of the bosses you beat · 3 display spots'},
+ {id:'shelf2',n:'Floating Shelves',i:'📐',p:600,fx:.78,fy:.42,s:60,slots:4,kind:'double',perk:'Two stacked wall shelves · 4 display spots'},
+ {id:'bcase',n:'Display Bookcase',i:'🗄️',p:1200,fx:.9,fy:.95,s:100,slots:6,kind:'bookcase',h:1,perk:'A tall bookcase with two display shelves · 6 display spots'},
+ {id:'gcase',n:'Glass Display Case',i:'💠',p:3000,fx:.1,fy:.95,s:115,slots:9,kind:'glass',h:2,perk:'A lit glass case with gold trim · 9 display spots'}];
+const DISP_BY=Object.fromEntries(DISP.map(d=>[d.id,d]));
+DISP.forEach(d=>{d.disp=true;FURN.push(d);FBY[d.id]=d;});
+// holiday keepsakes: earned by beating a holiday dungeon boss (see V78)
+const KEEPS={k_winter:{n:'Snowman Figurine',i:'⛄'},k_spooky:{n:"Glowing Jack-o'-Lantern",i:'🎃'},k_harvest:{n:'Golden Corn Stalk',i:'🌽'},k_hearts:{n:'Heart Locket Box',i:'💝'},k_spring:{n:'Tulip Vase',i:'🌷'},k_summer:{n:'Seashell Lamp',i:'🐚'}};
+const NO_SHELF=new Set(['petbed','armchair','desk','tv','clock','trophy']);
+const modelPrice=d=>150+d*40,RAID_MODEL=2000;
+function modelInfo(key){if(key[0]==='d'){const d=+key.slice(1),bd=DUNGEONS[d-1];if(!bd)return null;return{n:bd[1],type:bd[2],pal:Object.keys(bd[4]).length?bd[4]:null};}
+ const R=RAIDS.find(x=>'r_'+x.id===key);return R?{n:R.boss.name,type:R.boss.type,pal:R.boss.pal,raid:true}:null;}
+function dispFix(cb){cb=cb||cabFix();if(!cb)return null;cb.disp=cb.disp||{};cb.models=cb.models||[];DISP.forEach(d=>{if(cb.items.includes(d.id)){const a=cb.disp[d.id]=cb.disp[d.id]||[];while(a.length<d.slots)a.push(null);}});return cb;}
+function shelfItem(id){if(!id)return null;if(id.startsWith('m:')){const m=modelInfo(id.slice(2));return m?{model:true,n:'Scale model: '+m.n,m}:null;}
+ if(id.startsWith('k:')){const k=KEEPS[id.slice(2)];return k?{n:k.n,i:k.i,keep:true}:null;}const f=FBY[id];return f?{n:f.n,i:f.i,boss:f.boss,r:f.r}:null;}
+function shelfChoices(){const cb=dispFix(),out=[];
+ cb.models.forEach(k=>{const m=modelInfo(k);if(m)out.push({id:'m:'+k,grp:'🗿 Scale models',n:m.n,m});});
+ (hero.keeps||[]).forEach(k=>{if(KEEPS[k])out.push({id:'k:'+k,grp:'🎁 Holiday keepsakes',n:KEEPS[k].n,i:KEEPS[k].i});});
+ ALLDECOR().forEach(f=>{if(f.disp||!cb.items.includes(f.id)||!f.s||f.s>46||NO_SHELF.has(f.id))return;out.push({id:f.id,grp:f.boss?'💎 Boss decor':'🪴 Small decor',n:f.n,i:f.i,boss:f.boss,r:f.r});});
+ return out;}
+function shelfWhere(id){const cb=dispFix();for(const[k,a]of Object.entries(cb.disp||{})){const i=a.indexOf(id);if(i>=0&&cb.items.includes(k))return[k,i];}return null;}
+// slot spots relative to the display's anchor point (x = center, y = bottom)
+function dispSlots(d){const S=[];const row=(by,xs)=>xs.forEach(x=>S.push([x,by]));
+ if(d.kind==='shelf')row(-6,[-36,0,36]);else if(d.kind==='desk')row(-54,[-40,0,40]);else if(d.kind==='double'){row(-6,[-24,24]);row(-48,[-24,24]);}
+ else if(d.kind==='bookcase'){row(-10,[-36,0,36]);row(-56,[-36,0,36]);}else if(d.kind==='glass'){row(-14,[-36,0,36]);row(-50,[-36,0,36]);row(-86,[-36,0,36]);}return S;}
+function drawDisplay(c,d,x,y,cb,t,sel){const R=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(a),Math.round(b),w,h);};
+ if(d.kind==='shelf'){R(x-56,y-4,112,8,'#7a5634');R(x-56,y-4,112,2,'#a07a4e');R(x-46,y+4,6,12,'#5a3a20');R(x+40,y+4,6,12,'#5a3a20');}
+ else if(d.kind==='double'){[0,-42].forEach(o=>{R(x-44,y-4+o,88,8,'#6d4b2f');R(x-44,y-4+o,88,2,'#9a7650');R(x-36,y+4+o,5,10,'#4a2f1c');R(x+31,y+4+o,5,10,'#4a2f1c');});}
+ else if(d.kind==='desk'){R(x-66,y-50,132,8,'#8a5a2b');R(x-66,y-50,132,2,'#b07a44');R(x-62,y-42,124,18,'#6b4426');R(x-44,y-36,24,3,'#c79a4a');R(x+20,y-36,24,3,'#c79a4a');R(x-62,y-24,8,24,'#5a3a20');R(x+54,y-24,8,24,'#5a3a20');
+  c.fillStyle='#2a1a10';c.font='bold 8px Nunito,sans-serif';c.textAlign='center';c.fillText('MODELS',x,y-28);}
+ else if(d.kind==='bookcase'){R(x-60,y-100,120,100,'#5a3a20');R(x-54,y-94,108,88,'#2e1c10');R(x-54,y-50,108,6,'#5a3a20');R(x-60,y-104,120,6,'#7a5634');
+  [['#8a2b2b',8],['#2b5a8a',6],['#3f7f2a',7],['#c79a4a',5]].forEach(([col,w],i)=>R(x+30+i*6-2,y-94+40-24,w-1,24,col));}
+ else if(d.kind==='glass'){R(x-62,y-118,124,118,'#c79a4a');R(x-58,y-114,116,110,'#18202e');[-34,-70].forEach(o=>R(x-58,y+o-2,116,4,'#c79a4a'));R(x-58,y-4,116,4,'#c79a4a');
+  c.fillStyle=`rgba(255,240,200,${.08+.03*Math.sin(t*2)})`;c.fillRect(x-58,y-114,116,110);}
+ const S=dispSlots(d),a=(cb.disp[d.id]||[]);c.textAlign='center';
+ S.forEach(([ox,oy],i)=>{const it=shelfItem(a[i]);const sx=x+ox,sy=y+oy;if(!it)return;
+  if(it.model){R(sx-14,sy-4,28,4,'#c79a4a');drawSpr(c,it.m.type,sx-14,sy-32,28,it.m.pal);}
+  else{if(it.boss&&RAR[it.r]){c.fillStyle=RAR[it.r].c;c.globalAlpha=.2;c.beginPath();c.arc(sx,sy-12,15,0,7);c.fill();c.globalAlpha=1;}if(it.keep){c.fillStyle='rgba(255,215,120,.25)';c.beginPath();c.arc(sx,sy-12,15,0,7);c.fill();}c.fillStyle='#000';c.font='26px serif';c.fillText(it.i,sx,sy-2);}});
+ if(d.kind==='glass'){c.fillStyle='rgba(180,220,255,.12)';c.fillRect(x-58,y-114,116,110);c.fillStyle='rgba(255,255,255,.18)';c.fillRect(x-50,y-110,6,100);}
+ if(sel){c.strokeStyle='#ffcf4a';c.lineWidth=2;c.setLineDash([4,3]);c.strokeRect(x-d.s*.65-4,y-d.s-14,d.s*1.3+8,d.s+28);c.setLineDash([]);}}
+{const _dcD=drawCabin;drawCabin=function(cv){const cb=cabFix();if(!cb)return _dcD.apply(this,arguments);dispFix(cb);
+ const onShelf=new Set();Object.entries(cb.disp).forEach(([k,a])=>{if(cb.items.includes(k)&&!cb.hid.includes(k))a.forEach(x=>{if(x&&!x.includes(':'))onShelf.add(x);});});
+ const extra=DISP.map(d=>d.id).concat([...onShelf]).filter(id=>!cb.hid.includes(id)),saved=cb.hid;cb.hid=saved.concat(extra);
+ try{_dcD.apply(this,arguments);}finally{cb.hid=saved;}
+ const c=cv.getContext('2d'),W=cv.width,H=cv.height,t=performance.now()/1000,L=STY_ON(cb,'light');
+ DISP.filter(d=>cb.items.includes(d.id)&&!cb.hid.includes(d.id)).map(d=>({d,p:cabPos(d,W,H)})).sort((a,b)=>a.p[1]-b.p[1]).forEach(({d,p})=>{drawDisplay(c,d,p[0],p[1],cb,t,CAB_UI.sel===d.id);
+  if(L!=='bright'){c.fillStyle=L==='cozy'?'rgba(60,30,10,.28)':'rgba(5,8,30,.5)';c.fillRect(p[0]-70,p[1]-d.s-20,140,d.s+30);}});};}
+// ---- the 🗄️ Displays tab in the house ----
+function dispTabHTML(){const cb=dispFix(),hs=houseOf();const pick=CAB_UI.pick;
+ let h=`<p>Buy shelves, a scale model desk, and bookcases, then tap an empty spot to put something on it. Scale models are mini statues of bosses you've beaten. Holiday keepsakes come from holiday dungeon bosses.</p><h3>🗄️ Display furniture</h3><div class="wgrid">${DISP.map(d=>{const own=cb.items.includes(d.id),small=(d.h||0)>hs.tier;return`<div class="witem${own?' on':''}" style="cursor:default"><div style="font-size:30px">${d.i}</div><div class="iinfo"><b>${esc(d.n)}</b><div class="mini">${esc(d.perk)}${small?` · needs a ${HOUSES[d.h].n} or bigger`:''}</div></div>${own?'<span class="mini">✔ Owned</span>':`<button class="btn sm gold" data-dbuy="${d.id}" ${hero.gold<d.p||small?'disabled':''}>${small?'🔒':d.p+'g'}</button>`}</div>`;}).join('')}</div>`;
+ const owned=DISP.filter(d=>cb.items.includes(d.id));
+ if(owned.length){h+=`<h3>📍 What's on display</h3>`+owned.map(d=>{const a=cb.disp[d.id],away=cb.hid.includes(d.id);return`<div class="item" style="display:block"><b>${d.i} ${esc(d.n)}</b>${away?' <span class="mini">(put away — put it out on the 📍 Arrange tab)</span>':''}<div class="row wrap" style="gap:6px;margin-top:6px">${a.map((x,i)=>{const it=shelfItem(x),on=pick&&pick.d===d.id&&pick.i===i;
+   return`<button class="btn sm${on?' gold':''}" data-slot="${d.id}:${i}" title="${it?esc(it.n):'Empty spot'}" style="min-width:64px">${it?(it.model?`<canvas data-mspr="${esc(x.slice(2))}" width="24" height="24" style="vertical-align:middle;image-rendering:pixelated"></canvas>`:`<span style="font-size:20px">${it.i}</span>`):'＋ Empty'}</button>`;}).join('')}</div></div>`;}).join('');}
+ else h+=`<p class="mini">Buy a display above to start showing off your collection.</p>`;
+ if(pick){const ch=shelfChoices(),cur=(cb.disp[pick.d]||[])[pick.i];const grp={};ch.forEach(o=>{(grp[o.grp]=grp[o.grp]||[]).push(o);});
+  h+=`<div class="item" id="dPick" style="display:block;border:2px solid var(--gold)"><b>Put something on ${esc(DISP_BY[pick.d].n)}, spot ${pick.i+1}</b><div class="row wrap" style="gap:6px;margin:6px 0">${cur?'<button class="btn sm" data-put="">📦 Take it off</button>':''}<button class="btn sm" data-pickx="1">Cancel</button></div>
+  ${Object.keys(grp).length?Object.entries(grp).map(([g,L])=>`<div class="mini" style="margin-top:6px"><b>${g}</b></div><div class="row wrap" style="gap:6px">${L.map(o=>{const w=shelfWhere(o.id);return`<button class="btn sm${o.id===cur?' gold':''}" data-put="${esc(o.id)}" title="${esc(o.n)}">${o.m?`<canvas data-mspr="${esc(o.id.slice(2))}" width="24" height="24" style="vertical-align:middle;image-rendering:pixelated"></canvas>`:`<span style="font-size:18px">${o.i}</span>`} ${esc(o.n)}${w&&o.id!==cur?` <span class="mini">(on ${esc(DISP_BY[w[0]].n)})</span>`:''}</button>`;}).join('')}</div>`).join(''):'<p class="mini">Nothing to display yet. Buy a scale model below, win a holiday keepsake, or buy small decor in the 🪑 Furniture tab.</p>'}</div>`;}
+ const done=(hero.cleared||[]).slice().sort((a,b)=>a-b);
+ h+=`<h3>🗿 Scale model shop</h3><p class="mini">A mini model of every boss you've beaten. Models only go on displays.</p><div class="wgrid">${DUNGEONS.map((bd,i)=>{const d=i+1,k='d'+d,beat=done.includes(d),own=cb.models.includes(k),pr=modelPrice(d);
+  return`<div class="witem${own?' on':''}" style="cursor:default"><canvas data-mspr="${k}" width="34" height="34" style="image-rendering:pixelated;${beat?'':'filter:brightness(0) opacity(.45)'}"></canvas><div class="iinfo"><b>${beat?esc(bd[1]):'???'}</b><div class="mini">${beat?'Dungeon '+d+' boss':'Beat Dungeon '+d+' to unlock'}</div></div>${own?'<span class="mini">✔ Owned</span>':`<button class="btn sm gold" data-mbuy="${k}" ${!beat||hero.gold<pr?'disabled':''}>${beat?pr+'g':'🔒'}</button>`}</div>`;}).join('')}
+  ${RAIDS.map(R=>{const k='r_'+R.id,beat=!!(hero.raids||{})[R.id],own=cb.models.includes(k);return`<div class="witem${own?' on':''}" style="cursor:default;border-color:${RAR[4].c}"><canvas data-mspr="${k}" width="34" height="34" style="image-rendering:pixelated;${beat?'':'filter:brightness(0) opacity(.45)'}"></canvas><div class="iinfo"><b style="color:${RAR[4].c}">${beat?esc(R.boss.name):'???'}</b><div class="mini">${beat?'Raid boss':'Beat the '+esc(R.n)+' raid'}</div></div>${own?'<span class="mini">✔ Owned</span>':`<button class="btn sm gold" data-mbuy="${k}" ${!beat||hero.gold<RAID_MODEL?'disabled':''}>${beat?RAID_MODEL+'g':'🔒'}</button>`}</div>`;}).join('')}</div>`;
+ return h;}
+function bindDispTab(){const cb=dispFix(),re=()=>openCabin();
+ document.querySelectorAll('canvas[data-mspr]').forEach(cv=>{const m=modelInfo(cv.dataset.mspr);if(m)sprToCanvas(cv,m.type,m.pal);});
+ document.querySelectorAll('[data-dbuy]').forEach(b=>b.onclick=()=>{const d=DISP_BY[b.dataset.dbuy];if(!d||cb.items.includes(d.id)||hero.gold<d.p||(d.h||0)>houseOf().tier)return;hero.gold-=d.p;cb.items.push(d.id);dispFix(cb);snd('chest');saveHero();re();});
+ document.querySelectorAll('[data-mbuy]').forEach(b=>b.onclick=()=>{const k=b.dataset.mbuy,pr=k[0]==='d'?modelPrice(+k.slice(1)):RAID_MODEL,beat=k[0]==='d'?(hero.cleared||[]).includes(+k.slice(1)):!!(hero.raids||{})[k.slice(2)];if(!beat||cb.models.includes(k)||hero.gold<pr)return;hero.gold-=pr;cb.models.push(k);snd('chest');saveHero();toast(`🗿 New scale model: <b>${esc(modelInfo(k).n)}</b>! Put it on a display.`);re();});
+ document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{const[d,i]=b.dataset.slot.split(':');CAB_UI.pick=CAB_UI.pick&&CAB_UI.pick.d===d&&CAB_UI.pick.i===+i?null:{d,i:+i};re();});
+ const dp=document.getElementById('dPick');if(dp)try{dp.scrollIntoView({block:'nearest'});}catch(e){}const px=document.querySelector('[data-pickx]');if(px)px.onclick=()=>{CAB_UI.pick=null;re();};
+ document.querySelectorAll('[data-put]').forEach(b=>b.onclick=()=>{const p=CAB_UI.pick;if(!p)return;const id=b.dataset.put||null;if(id){const w=shelfWhere(id);if(w)cb.disp[w[0]][w[1]]=null;}cb.disp[p.d][p.i]=id;CAB_UI.pick=null;snd('coin');saveHero();re();});}
+{const _ocD=openCabin;openCabin=function(){const want=CAB_UI.tab==='disp';if(want)CAB_UI.tab='shop';_ocD.apply(this,arguments);if(want)CAB_UI.tab='disp';
+ try{if(!hero||!hero.cabin)return;const tb=document.querySelector('#modalBody [data-ctab]');if(!tb)return;const row=tb.parentElement;
+  row.insertAdjacentHTML('beforeend',`<button class="btn sm${want?' gold':''}" data-ctab2="disp">🗄️ Displays</button>`);row.querySelector('[data-ctab2]').onclick=()=>{CAB_UI.tab='disp';CAB_UI.sel=null;CAB_UI.pick=null;openCabin();};
+  if(!want){CAB_UI.pick=null;return;}
+  row.querySelectorAll('[data-ctab]').forEach(b=>b.classList.remove('gold'));while(row.nextSibling)row.nextSibling.remove();row.insertAdjacentHTML('afterend',dispTabHTML());bindDispTab();}catch(e){console.warn('disp',e);}};}
+
+// ==================== V78: HOLIDAY DUNGEONS ====================
+// During each holiday event a themed dungeon opens with its own monsters and boss. Monsters match the student's progress,
+// questions come from their own subject and grade, and the boss gives holiday tokens plus a one-of-a-kind house keepsake.
+Object.assign(SPR,{
+ snowman:{pal:{k:'#1d1d1d',w:'#f4f8ff',o:'#ff8a1a',r:'#d23a3a',b:'#6b4a2b'},map:["....kkkk....","...kkkkkk...","..kkkkkkkk..","...wwwwww...","..wwkwwkww..","..wwwoowww..","b..rrrrrr..b",".bwwwkwwwwb.","..wwwwkwww..",".wwwwwkwwww.",".wwwwwwwwww.","..wwwwwwww.."]},
+ gingerbread:{pal:{g:'#b8692c',w:'#fff6e8',r:'#e0303a',k:'#2a1a10'},map:["....gggg....","...gggggg...","...gkggkg...","...gwwwwg...","....gggg....","wggggrrggggw","..gggggggg..","...ggrrgg...","...gggggg...","..ggg..ggg..",".ggg....ggg.",".www....www."]},
+ pumpkin:{pal:{o:'#ff8a1a',d:'#c75a0a',s:'#3f7f2a',y:'#ffe14a'},map:[".....ss.....","....ss......","..oodoodoo..",".ooodoodooo.","oooodoodoooo","ooyyooooyyoo","ooyyooooyyoo","oooooyyooooo","ooyyyyyyyyoo","oooyoyyoyooo",".ooodoodooo.","..oodoodoo.."]},
+ ghost:{pal:{w:'#f2f4ff',b:'#b9c3e8',k:'#20243a'},map:["....wwww....","..wwwwwwww..",".wwwwwwwwww.",".wwkkwwkkww.",".wwkkwwkkww.",".wwwwwwwwww.",".wwwwkkwwww.",".wwwwwwwwww.","wwwwwwwwwwww","wwwwwwwwwwww","wbwwbwwbwwbw","b..b..b..b.."]},
+ scarecrow:{pal:{h:'#6b4a2b',s:'#e8c547',f:'#d9b77a',k:'#2a1a10',r:'#b8323a',b:'#3a5a9a',p:'#6b4a2b'},map:["...hhhhhh...","..hhhhhhhh..","hhhhhhhhhhhh","...ffffff...","...fkffkf...","...ffkkff...","ssrrrrrrrrss","s.rrrrrrrr.s","...rrrrrr...","...bbbbbb...","...bb..bb...",".....pp....."]},
+ turkey:{pal:{r:'#c0392b',o:'#e67e22',y:'#f1c40f',b:'#7a4a24',h:'#d23a3a',k:'#1d1d1d',l:'#e8a33a'},map:[".rr.oooo.rr.","rrooyyyyoorr","royy....yyor","oy..bbbb..yo","....kbbk....","...bbyybb...","...bbhbbb...","..bbbbbbbb..","..bbbbbbbb..","...bbbbbb...","....l..l....","...ll..ll..."]},
+ heart:{pal:{p:'#ff7ab0',d:'#c2185b',w:'#ffffff',k:'#3a1020'},map:["............","..pp....pp..",".pppp..pppp.","pwpppppppppp","ppppkppkpppp","pppppppppppp",".ppppddpppp.","..pppddppp..","...pppppp...","....pppp....",".....pp.....","............"]},
+ bee:{pal:{y:'#ffd84a',k:'#2a2a2a',w:'#e8f4ff'},map:["..ww....ww..",".wwww..wwww.",".wwww..wwww.","..ww.kk.ww..","...kkkkkk...","..yyyyyyyy..","..kkkkkkkk..","..yyyyyyyy..","..kkkkkkkk..","...yyyyyy...","....kkkk....",".....kk....."]},
+ bunny:{pal:{w:'#f5f0e8',p:'#ffb6c9',k:'#2a1a10',n:'#ff7a9a'},map:["..ww....ww..","..wp....pw..","..wp....pw..","..wp....pw..","..wwwwwwww..",".wwwwwwwwww.",".wwkwwwwkww.",".wwwwnnwwww.","..wwwwwwww..",".wwwwwwwwww.","wwwwwwwwwwww",".ww.wwww.ww."]},
+ crab:{pal:{r:'#e0503a',d:'#a8322a',k:'#1d1d1d',w:'#ffffff'},map:["............",".rr......rr.","rrr......rrr","r.r.w..w.r.r","..r.k..k.r..","..rrrrrrrr..",".rrrrrrrrrr.","rrrrddddrrrr",".rrrrrrrrrr.","r.r.rrrr.r.r","r..r....r..r","............"]},
+ squid:{pal:{p:'#8a4ac4',d:'#5a2a8a',w:'#ffffff',k:'#1d1d1d'},map:["....pppp....","...pppppp...","..pppppppp..","..pppppppp..",".ppwkppwkpp.",".pppppppppp.","..pdppppdp..",".p.p.pp.p.p.","p..p.pp.p..p","p.p..pp..p.p",".p..p..p..p.","p..p....p..p"]}});
+Object.assign(ETYPES,{
+ snowman:{hp:1.1,at:.9,xp:1,names:['Snow Brute','Frosty Snowman','Slushy Snowman']},gingerbread:{hp:.8,at:1,xp:.9,names:['Gingerbread Golem','Gingerbread Guard','Crumbly Cookie']},
+ pumpkin:{hp:1,at:1,xp:1,names:['Jack-o\'-Lantern','Pumpkin Brute','Grinning Gourd']},ghost:{hp:.8,at:1.1,xp:1,names:['Ghost','Spooky Specter','Wailing Phantom'],undead:1},
+ scarecrow:{hp:1.1,at:1,xp:1,names:['Scarecrow','Straw Stalker','Field Guardian']},turkey:{hp:.8,at:.9,xp:.9,names:['Wild Turkey','Gobbler','Angry Tom']},
+ heart:{hp:.8,at:.9,xp:.9,names:['Candy Heart','Sweetheart Sprite','Sugar Heart']},bee:{hp:.7,at:1,xp:.8,names:['Buzzing Bee','Bumblebee','Honey Guard']},
+ bunny:{hp:.8,at:.9,xp:.9,names:['Hopping Bunny','Jackrabbit','Garden Hare']},crab:{hp:1,at:1,xp:1,names:['Beach Crab','Snapping Crab','Hermit Crab']},squid:{hp:1.2,at:1.1,xp:1.2,names:['Giant Squid','Ink Squid']}});
+const HOLD={
+ winter:{n:'The Snowy Workshop',biome:{name:'Snowy Workshop',floor:'#2b3a4d',floor2:'#33465c',wall:'#5d7fa3',top:'#cfe6ff'},mobs:[['snowman',null],['gingerbread',null],['goblin',{g:'#7fd0ff'},'Ice Imp']],
+  boss:{type:'goblin',pal:{g:'#3f9a3f'},name:'Grumpkin the Gift Thief',taunt:"Every present in this workshop is MINE! You'll never answer your way past me!"},keep:'k_winter'},
+ spooky:{n:'The Haunted Pumpkin Patch',biome:{name:'Haunted Pumpkin Patch',floor:'#1f1a26',floor2:'#272030',wall:'#3a2a40',top:'#ff8a1a'},mobs:[['pumpkin',null],['ghost',null],['bat',{k:'#3a2a40',e:'#ff8a1a'},'Shadow Bat']],
+  boss:{type:'knight',pal:{k:'#1d1d1d',r:'#ff8a1a',R:'#ffb02e',h:'#1d1d1d'},name:'The Headless Horseman',taunt:'I lost my head... but I never lose a quiz!'},keep:'k_spooky'},
+ harvest:{n:'The Harvest Barn',biome:{name:'Harvest Barn',floor:'#3d2a1a',floor2:'#47321f',wall:'#7a3a1f',top:'#e8a33a'},mobs:[['scarecrow',null],['turkey',null],['bat',{k:'#1d1d1d',e:'#ffcf4a'},'Cornfield Crow']],
+  boss:{type:'pumpkin',pal:{o:'#e8c547',d:'#b89a2a',y:'#ff5a1a'},name:'The Great Gourd',taunt:"I'm the biggest squash in the patch, and I've had all season to study!"},keep:'k_harvest'},
+ hearts:{n:'The Candy Heart Castle',biome:{name:'Candy Heart Castle',floor:'#3a1f2e',floor2:'#452536',wall:'#a8406e',top:'#ffb6d9'},mobs:[['heart',null],['slime',{g:'#ff7ab0',G:'#ffd1e3'},'Bubblegum Slime'],['bat',{k:'#ff9ac4',e:'#ffffff'},'Cupid Bat']],
+  boss:{type:'knight',pal:{k:'#ff7ab0',r:'#ffffff',R:'#c2185b',h:'#ffd1e3'},name:'The Heartbreaker',taunt:'Roses are red, violets are blue, I have hard questions waiting for you!'},keep:'k_hearts'},
+ spring:{n:'The Blooming Garden Maze',biome:{name:'Blooming Garden Maze',floor:'#24361f',floor2:'#2b4026',wall:'#4f8a3a',top:'#ffb6d9'},mobs:[['bee',null],['bunny',null],['slime',{g:'#3f8f2a',G:'#7fd05a'},'Thorny Vine']],
+  boss:{type:'lich',pal:{p:'#3f8f2a',c:'#ffb6d9',y:'#ffd84a',o:'#ff7ab0'},name:'The Thorn Queen',taunt:'My garden grows wild — prune it if you can!'},keep:'k_spring'},
+ summer:{n:'The Sunken Beach Cave',biome:{name:'Sunken Beach Cave',floor:'#2a3a3a',floor2:'#304444',wall:'#c9a56a',top:'#6fd0e8'},mobs:[['crab',null],['slime',{g:'#5fb8ff',G:'#bfe6ff'},'Jellyfish'],['bat',{k:'#e8eef6',e:'#1d1d1d'},'Seagull']],
+  boss:{type:'squid',pal:null,name:'The Kraken',taunt:'Ten arms, a thousand questions, and zero mercy!'},keep:'k_summer'}};
+Object.values(HOLD).forEach(H=>{H.biome.pool=()=>H.mobs.map(m=>m[0]);});
+const holOn=()=>{try{if(settings.holDunOff)return false;const c=typeof classCfg==='function'?classCfg():null;if(c&&c.holDunOff)return false;}catch(e){}return true;};
+function holToday(){const ev=curEvent();return ev&&HOLD[ev.id]&&holOn()?ev:null;}
+function genHoliday(ev){const H=HOLD[ev.id],lay=Math.max(3,Math.min(12,hero.unlocked||1)),lvl=Math.max(1,Math.min(20,(hero.unlocked||1)))+18*NG();
+ const T0=genDungeon(lay);T0.holiday=ev.id;T0.lvl=lvl;const bOld=T0.enemies.find(e=>e.boss)||T0.enemies[0];
+ const mobs=T0.enemies.filter(e=>!e.boss).map(e=>{const[ty,pal,nm]=H.mobs[Math.floor(Math.random()*H.mobs.length)];const m=mkEnemy(ty,lvl,e.x,e.y);if(pal)m.pal=pal;if(nm)m.name=nm;m.hol=ev.id;return m;});
+ const B=H.boss,boss=mkEnemy(B.type,lvl,bOld.x,bOld.y,{name:B.name,pal:B.pal,taunt:B.taunt});boss.hol=ev.id;
+ T0.enemies=[boss].concat(mobs);T0.items=T0.items.filter(o=>o.kind!=='scroll'&&o.kind!=='altar');return T0;}
+function enterHoliday(){const ev=holToday();if(!ev||!hero||PARTY)return;const H=HOLD[ev.id];P.trail=[];P.fr=[];TRAIL=[];D=genHoliday(ev);P.x=P.rx=D.start.cx;P.y=P.ry=D.start.cy;P.qx=P.qrx=P.x-1;P.qy=P.qry=P.y;
+ hero.hp=Math.min(hero.hp,maxHP());computeVis();show('game');resizeCanvas();setMusic('dungeon');
+ msg(`${ev.i} HOLIDAY DUNGEON: ${H.n}`,'#ffcf4a');msg(`Defeat ${H.boss.name} for ${ev.tok} holiday ${ev.tokN} and a special keepsake!`,'#ff9a8a');renderHUD();}
+// draw the holiday colors: swap the layout dungeon's biome only while the map is drawn
+{const _rnH=render;render=function(ts){if(!(D&&D.holiday&&HOLD[D.holiday]&&!D.world))return _rnH.apply(this,arguments);const k=Math.max(0,Math.min(BIOMES.length-1,Math.floor((D.d-1)/4))),old=BIOMES[k];BIOMES[k]=HOLD[D.holiday].biome;try{return _rnH.apply(this,arguments);}finally{BIOMES[k]=old;}};}
+{const _hudH=renderHUD;renderHUD=function(){_hudH.apply(this,arguments);try{if(!D||!D.holiday||D.tower)return;const H=HOLD[D.holiday],ev=EVENTS.find(x=>x.id===D.holiday),s=document.querySelector('#hud .hgrp > span.mini');if(s&&/^Dungeon /.test(s.textContent))s.textContent=`${ev?ev.i:'🎉'} Holiday Dungeon · ${H.n} · Level ${D.lvl}`;}catch(e){}};}
+{const _tmH=tryMove;tryMove=function(){if(!D||!D.holiday)return _tmH.apply(this,arguments);const dc=dungeonComplete;D.tower=true;dungeonComplete=holDone;try{return _tmH.apply(this,arguments);}finally{dungeonComplete=dc;if(D&&D.holiday)delete D.tower;}};}
+{const _wH=win;win=function(){const e=Cb&&Cb.e,hol=!!(D&&D.holiday)&&!PARTY;if(!hol)return _wH.apply(this,arguments);const ev=EVENTS.find(x=>x.id===D.holiday);
+ if(e&&e.boss)D.tower=true;try{_wH.apply(this,arguments);}finally{if(D)delete D.tower;}
+ try{if(!ev||!e)return;const f=$('#cFeed');let add='';
+  if(e.boss){evAdd(ev,10);D.holWon=true;hero.holWins=(hero.holWins||0)+1;hero.keeps=hero.keeps||[];const k=HOLD[ev.id].keep,first=!hero.keeps.includes(k);if(first)hero.keeps.push(k);
+   add=`<p class="gold">${ev.i} +10 ${ev.tok} ${esc(ev.tokN)}!</p>`+(first?`<p class="gold">🎁 Holiday keepsake: <b>${KEEPS[k].i} ${esc(KEEPS[k].n)}</b>! Show it on a shelf in your house (🗄️ Displays).</p>`:'');}
+  else{evAdd(ev,1);add=`<p class="mini">${ev.i} +1 ${ev.tok}</p>`;}
+  saveHero();const rw=f&&f.querySelector('.win .row');if(rw)rw.insertAdjacentHTML('beforebegin',add);else if(f)f.insertAdjacentHTML('beforeend',add);}catch(err){}};}
+function holDone(){if(!D||!D.holiday)return;const ev=EVENTS.find(x=>x.id===D.holiday),H=HOLD[D.holiday];saveHero();
+ openModal(`<h2 class="px gold">${ev?ev.i:'🎉'} ${esc(H.n)} Cleared!</h2><p>You beat <b>${esc(H.boss.name)}</b>! Come back anytime during ${ev?esc(ev.n):'the holiday'} for more ${ev?esc(ev.tokN):'tokens'}.</p>${ev?`<div class="statrow"><span>${ev.tok} ${evTok(ev)} ${esc(ev.tokN)}</span></div>`:''}<div class="row"><button class="btn gold" id="hdGo">Return to Camp ▶</button>${ev?'<button class="btn" id="hdShop">🛍️ Holiday Shop</button>':''}</div>`,false);
+ $('#hdGo').onclick=()=>{closeModal();goCamp(true);};const s=$('#hdShop');if(s)s.onclick=()=>{closeModal();goCamp(true);setTimeout(openEvent,200);};}
+{const _dcH=dungeonComplete;dungeonComplete=function(){if(D&&D.holiday)return holDone();return _dcH.apply(this,arguments);};}
+// holiday shop + camp banner get an "enter the dungeon" button
+{const _oeH=openEvent;openEvent=function(){_oeH.apply(this,arguments);try{const ev=holToday();if(!ev||PARTY)return;const H=HOLD[ev.id],m=document.getElementById('modalBody');if(!m)return;const h2=m.querySelector('h2');if(!h2)return;
+ h2.insertAdjacentHTML('afterend',`<div class="item" style="display:block;border:2px solid ${ev.c||'var(--gold)'}"><b>🏰 Holiday Dungeon: ${esc(H.n)}</b><div class="mini">Only during ${esc(ev.n)}. Battle holiday monsters with your own questions. Beat <b>${esc(H.boss.name)}</b> for +10 ${ev.tok} and a one-of-a-kind house keepsake (${KEEPS[H.keep].i} ${esc(KEEPS[H.keep].n)}).</div><div class="row" style="margin-top:6px"><button class="btn gold" id="hdEnter">⚔️ Enter ${esc(H.n)}</button></div></div>`);
+ $('#hdEnter').onclick=()=>{closeModal();enterHoliday();};}catch(e){}};}
+{const _rcH=renderCamp;renderCamp=function(){_rcH.apply(this,arguments);try{const ev=holToday(),b=$('#bEvent');if(!ev||!b||PARTY||$('#bHolD'))return;const H=HOLD[ev.id];
+ b.insertAdjacentHTML('afterend',`<button class="btn gold" id="bHolD" style="width:100%;margin-top:6px">🏰 ${esc(H.n)} — holiday dungeon is open!</button>`);$('#bHolD').onclick=enterHoliday;}catch(e){}};}
+// Teacher Hub: turn holiday dungeons off (Holiday Events setting)
+{const _eoH=evOptHTML;evOptHTML=function(){return _eoH.apply(this,arguments)+`<label class="radio"><input type="checkbox" id="holDunT" ${settings.holDunOff?'':'checked'}> 🏰 Holiday dungeons open during each event (themed monsters and boss)</label>`;};}
+{const _otH=openTeacher;openTeacher=function(){_otH.apply(this,arguments);try{const t=document.getElementById('holDunT');if(t&&!t.dataset.b){t.dataset.b='1';t.onchange=()=>{settings.holDunOff=!t.checked;store.set(SET_KEY,settings);};}}catch(e){}};}
